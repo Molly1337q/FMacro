@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FMacro Overlay</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: transparent !important;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+        user-select: none;
+      }
+
+      .overlay-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 18px;
+        border-radius: 9999px;
+        border: 1px solid var(--ov-outline, #49454f);
+        background-color: var(--ov-bg, #2b2930);
+        color: var(--ov-fg, #e6e0e9);
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+        opacity: 0;
+        transform: translateY(14px);
+        will-change: transform, opacity;
+        transition:
+          opacity 0.2s cubic-bezier(0.2, 0, 0, 1),
+          transform 0.22s cubic-bezier(0.2, 0, 0, 1),
+          border-color 0.2s ease;
+      }
+
+      .overlay-pill.is-top {
+        transform: translateY(-14px);
+      }
+
+      .overlay-pill.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .overlay-pill.is-active {
+        border-color: var(--ov-accent, #d0bcff);
+      }
+
+      .overlay-text-wrap {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px;
+        margin: -4px;
+        overflow: hidden;
+        transition: width 0.24s cubic-bezier(0.2, 0, 0, 1);
+      }
+
+      .overlay-text {
+        display: inline-block;
+        white-space: nowrap;
+        will-change: transform, opacity;
+      }
+
+      .overlay-text.is-anim-morph {
+        animation: overlay-text-morph 0.2s cubic-bezier(0.2, 0, 0, 1);
+      }
+
+      .overlay-text.is-anim-pop {
+        animation: overlay-text-pop 0.2s cubic-bezier(0.2, 0, 0, 1);
+      }
+
+      @keyframes overlay-text-morph {
+        0% {
+          opacity: 0.45;
+          transform: translateY(3px) scale(0.98);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      @keyframes overlay-text-pop {
+        0% {
+          opacity: 0.72;
+          transform: scale(0.92);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .overlay-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: var(--ov-dot-off, #938f99);
+        transform: scale(0.75);
+        transition: background-color 0.2s ease, transform 0.26s cubic-bezier(0.2, 0, 0, 1);
+      }
+
+      .overlay-pill.is-visible .overlay-dot {
+        transform: scale(1);
+      }
+
+      .overlay-pill.is-active .overlay-dot {
+        background-color: var(--ov-accent, #d0bcff);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="overlay-pill" class="overlay-pill">
+      <span class="overlay-dot"></span>
+      <span id="overlay-text-wrap" class="overlay-text-wrap">
+        <span id="overlay-text" class="overlay-text">Макросы&nbsp;<span id="overlay-state" class="overlay-state">включены</span></span>
+      </span>
+    </div>
+    <script type="module" src="/src/overlay.js"></script>
+  </body>
+</html>

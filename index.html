@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FMacro</title>
+  </head>
+  <body>
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="titlebar-title" data-tauri-drag-region>FMacro</div>
+      <div class="titlebar-center">
+        <div id="mode-switch" class="floating-dock">
+          <div class="floating-dock-pill"></div>
+          <button type="button" class="floating-dock-btn is-active" data-tab="presets" data-i18n="tab-presets">Пресеты</button>
+          <button type="button" class="floating-dock-btn" data-tab="macros" data-i18n="tab-macros">Мои макросы</button>
+        </div>
+      </div>
+      <div class="titlebar-controls">
+        <div id="macro-status-pill" class="macro-status-pill">
+          <span class="status-dot"></span>
+          <span id="macro-status-key">F8</span>
+        </div>
+        <md-icon-button id="btn-settings" aria-label="Настройки">
+          <span class="material-symbols-rounded">tune</span>
+        </md-icon-button>
+        <md-icon-button id="btn-minimize" aria-label="Свернуть">
+          <span class="material-symbols-rounded">remove</span>
+        </md-icon-button>
+        <md-icon-button id="btn-close" class="close-btn" aria-label="Закрыть">
+          <span class="material-symbols-rounded">close</span>
+        </md-icon-button>
+      </div>
+    </header>
+
+    <main id="page-main" class="container">
+      <div id="tab-presets" class="presets-grid">
+        <article class="preset-card">
+          <div class="preset-card-top">
+            <div class="preset-back-wrap">
+              <md-icon-button class="btn-preset-back" aria-label="Назад">
+                <span class="material-symbols-rounded">arrow_back</span>
+              </md-icon-button>
+            </div>
+            <div>
+              <div class="preset-card-title">Edit</div>
+              <div class="preset-card-desc" data-i18n="preset-edit-desc">Зажали редакт, ведёте мышью, отпустили - готово.</div>
+            </div>
+          </div>
+          <div class="preset-card-body">
+            <div class="preset-settings">
+              <div class="preset-setting-row">
+                <div class="settings-label">
+                  <div class="settings-label-title" data-i18n="edit-select-title">Выделение</div>
+                  <div class="settings-label-desc" data-i18n="edit-select-desc">Кнопка выделения постройки</div>
+                </div>
+                <md-outlined-button class="bind-btn" data-bind="edit-select">ЛКМ</md-outlined-button>
+              </div>
+              <div class="preset-setting-divider"></div>
+              <div class="preset-setting-row">
+                <div class="settings-label">
+                  <div class="settings-label-title" data-i18n="edit-key-title">Редактирование</div>
+                  <div class="settings-label-desc" data-i18n="edit-key-desc">Клавиша входа в редактирование</div>
+                </div>
+                <md-outlined-button class="bind-btn" data-bind="edit-key">G</md-outlined-button>
+              </div>
+              <div class="preset-setting-divider"></div>
+              <div class="preset-setting-row preset-setting-row--slider">
+                <div class="settings-label">
+                  <div class="settings-label-title" data-i18n="edit-delay-title">Задержка</div>
+                  <div class="settings-label-desc" data-i18n="edit-delay-desc">Пауза перед подтверждением</div>
+                </div>
+                <div class="delay-control">
+                  <md-slider id="edit-delay-slider" min="0" max="100" step="1" value="10" labeled></md-slider>
+                  <label class="delay-input-box">
+                    <input id="edit-delay-input" class="delay-input" type="number" min="0" max="9999" value="10" />
+                    <span data-i18n="ms">мс</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="preset-card-footer">
+            <span class="preset-card-status">Выключено</span>
+            <md-switch aria-label="Включить Edit"></md-switch>
+          </div>
+        </article>
+        <article class="preset-card preset-card--soon">
+          <div class="preset-card-top">
+            <div class="preset-back-wrap">
+              <md-icon-button class="btn-preset-back" aria-label="Назад">
+                <span class="material-symbols-rounded">arrow_back</span>
+              </md-icon-button>
+            </div>
+            <div class="preset-card-head">
+              <div class="preset-card-title-row">
+                <div class="preset-card-title" data-i18n="preset-2-title">Пресет 2</div>
+                <span class="soon-badge" data-i18n="soon">Скоро</span>
+              </div>
+              <div class="preset-card-desc" data-i18n="soon-desc">В разработке</div>
+            </div>
+          </div>
+          <div class="preset-card-body"></div>
+          <div class="preset-card-footer">
+            <span class="preset-card-status">Выключено</span>
+            <md-switch disabled aria-label="Включить Пресет 2"></md-switch>
+          </div>
+        </article>
+        <article class="preset-card preset-card--soon">
+          <div class="preset-card-top">
+            <div class="preset-back-wrap">
+              <md-icon-button class="btn-preset-back" aria-label="Назад">
+                <span class="material-symbols-rounded">arrow_back</span>
+              </md-icon-button>
+            </div>
+            <div class="preset-card-head">
+              <div class="preset-card-title-row">
+                <div class="preset-card-title" data-i18n="preset-3-title">Пресет 3</div>
+                <span class="soon-badge" data-i18n="soon">Скоро</span>
+              </div>
+              <div class="preset-card-desc" data-i18n="soon-desc">В разработке</div>
+            </div>
+          </div>
+          <div class="preset-card-body"></div>
+          <div class="preset-card-footer">
+            <span class="preset-card-status">Выключено</span>
+            <md-switch disabled aria-label="Включить Пресет 3"></md-switch>
+          </div>
+        </article>
+        <article class="preset-card preset-card--soon">
+          <div class="preset-card-top">
+            <div class="preset-back-wrap">
+              <md-icon-button class="btn-preset-back" aria-label="Назад">
+                <span class="material-symbols-rounded">arrow_back</span>
+              </md-icon-button>
+            </div>
+            <div class="preset-card-head">
+              <div class="preset-card-title-row">
+                <div class="preset-card-title" data-i18n="preset-4-title">Пресет 4</div>
+                <span class="soon-badge" data-i18n="soon">Скоро</span>
+              </div>
+              <div class="preset-card-desc" data-i18n="soon-desc">В разработке</div>
+            </div>
+          </div>
+          <div class="preset-card-body"></div>
+          <div class="preset-card-footer">
+            <span class="preset-card-status">Выключено</span>
+            <md-switch disabled aria-label="Включить Пресет 4"></md-switch>
+          </div>
+        </article>
+        <article class="preset-card preset-card--soon">
+          <div class="preset-card-top">
+            <div class="preset-back-wrap">
+              <md-icon-button class="btn-preset-back" aria-label="Назад">
+                <span class="material-symbols-rounded">arrow_back</span>
+              </md-icon-button>
+            </div>
+            <div class="preset-card-head">
+              <div class="preset-card-title-row">
+                <div class="preset-card-title" data-i18n="preset-5-title">Пресет 5</div>
+                <span class="soon-badge" data-i18n="soon">Скоро</span>
+              </div>
+              <div class="preset-card-desc" data-i18n="soon-desc">В разработке</div>
+            </div>
+          </div>
+          <div class="preset-card-body"></div>
+          <div class="preset-card-footer">
+            <span class="preset-card-status">Выключено</span>
+            <md-switch disabled aria-label="Включить Пресет 5"></md-switch>
+          </div>
+        </article>
+        <article class="preset-card preset-card--soon">
+          <div class="preset-card-top">
+            <div class="preset-back-wrap">
+              <md-icon-button class="btn-preset-back" aria-label="Назад">
+                <span class="material-symbols-rounded">arrow_back</span>
+              </md-icon-button>
+            </div>
+            <div class="preset-card-head">
+              <div class="preset-card-title-row">
+                <div class="preset-card-title" data-i18n="preset-6-title">Пресет 6</div>
+                <span class="soon-badge" data-i18n="soon">Скоро</span>
+              </div>
+              <div class="preset-card-desc" data-i18n="soon-desc">В разработке</div>
+            </div>
+          </div>
+          <div class="preset-card-body"></div>
+          <div class="preset-card-footer">
+            <span class="preset-card-status">Выключено</span>
+            <md-switch disabled aria-label="Включить Пресет 6"></md-switch>
+          </div>
+        </article>
+      </div>
+
+      <div id="tab-macros" class="macros-tab" hidden>
+        <div id="macros-list" class="macros-list">
+          <div id="macros-empty-state" class="macros-empty-card">
+            <span class="material-symbols-rounded macros-empty-icon">keyboard_command_key</span>
+            <div class="macros-empty-title" data-i18n="macros-empty-title">Пока нет макросов</div>
+            <div class="macros-empty-desc" data-i18n="macros-empty-desc">Нажмите «Создать макрос», чтобы добавить первый</div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <section id="page-settings" class="container" hidden>
+      <div class="settings-section">
+        <h2 class="settings-title" data-i18n="settings-appearance">Внешний вид</h2>
+        <div class="settings-card">
+          <div class="settings-row">
+            <div class="settings-label">
+              <div class="settings-label-title" data-i18n="settings-lang">Язык</div>
+              <div class="settings-label-desc" data-i18n="settings-lang-desc">Язык интерфейса приложения</div>
+            </div>
+            <md-outlined-segmented-button-set id="lang-switch" class="compact-segmented">
+              <md-outlined-segmented-button label="Русский" no-checkmark selected data-lang="ru"></md-outlined-segmented-button>
+              <md-outlined-segmented-button label="English" no-checkmark data-lang="en"></md-outlined-segmented-button>
+            </md-outlined-segmented-button-set>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-label">
+              <div class="settings-label-title" data-i18n="settings-theme">Тема</div>
+              <div class="settings-label-desc" data-i18n="settings-theme-desc">Светлая или тёмная тема оформления</div>
+            </div>
+            <md-outlined-segmented-button-set id="theme-switch" class="compact-segmented">
+              <md-outlined-segmented-button label="Светлая" no-checkmark selected data-theme="light"></md-outlined-segmented-button>
+              <md-outlined-segmented-button label="Тёмная" no-checkmark data-theme="dark"></md-outlined-segmented-button>
+            </md-outlined-segmented-button-set>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-label">
+              <div class="settings-label-title" data-i18n="settings-accent">Акцентный цвет</div>
+              <div class="settings-label-desc" data-i18n="settings-accent-desc">Основной цвет кнопок и активных элементов</div>
+            </div>
+            <div class="accent-swatches" id="accent-swatches">
+              <button class="swatch active" type="button" data-color="#6750a4" style="--swatch: #6750a4" aria-label="Фиолетовый"></button>
+              <button class="swatch" type="button" data-color="#0b57d0" style="--swatch: #0b57d0" aria-label="Синий"></button>
+              <button class="swatch" type="button" data-color="#146c2e" style="--swatch: #146c2e" aria-label="Зелёный"></button>
+              <button class="swatch" type="button" data-color="#b05b00" style="--swatch: #b05b00" aria-label="Оранжевый"></button>
+              <button class="swatch" type="button" data-color="#984061" style="--swatch: #984061" aria-label="Розовый"></button>
+              <button id="accent-custom-swatch" class="swatch swatch-custom" type="button" title="Свой цвет" aria-label="Свой цвет"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section settings-section--spaced">
+        <h2 class="settings-title" data-i18n="settings-controls">Управление</h2>
+        <div class="settings-card">
+          <div class="settings-row">
+            <div class="settings-label">
+              <div class="settings-label-title" data-i18n="settings-toggle">Активация / деактивация</div>
+              <div class="settings-label-desc" data-i18n="settings-toggle-desc">Глобальная кнопка переключения макроса</div>
+            </div>
+            <md-outlined-button class="bind-btn" data-bind="toggle-hotkey">F8</md-outlined-button>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-label">
+              <div class="settings-label-title" data-i18n="settings-notify">Уведомления</div>
+              <div class="settings-label-desc" data-i18n="settings-notify-desc">Показывать оверлей при вкл/выкл макросов</div>
+            </div>
+            <md-switch id="notifications-switch" selected aria-label="Уведомления"></md-switch>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-label">
+              <div class="settings-label-title" data-i18n="settings-pos">Позиция оверлея</div>
+              <div class="settings-label-desc" data-i18n="settings-pos-desc">Расположение уведомления на экране</div>
+            </div>
+            <md-outlined-segmented-button-set id="overlay-pos-switch" class="compact-segmented">
+              <md-outlined-segmented-button label="Сверху" no-checkmark data-pos="top"></md-outlined-segmented-button>
+              <md-outlined-segmented-button label="Снизу" no-checkmark selected data-pos="bottom"></md-outlined-segmented-button>
+            </md-outlined-segmented-button-set>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-label">
+              <div class="settings-label-title" data-i18n="settings-anim">Анимация текста</div>
+              <div class="settings-label-desc" data-i18n="settings-anim-desc">Эффект смены текста в уведомлении</div>
+            </div>
+            <md-outlined-segmented-button-set id="overlay-anim-switch" class="compact-segmented">
+              <md-outlined-segmented-button label="Блюр" no-checkmark selected data-anim="morph"></md-outlined-segmented-button>
+              <md-outlined-segmented-button label="Масштаб" no-checkmark data-anim="pop"></md-outlined-segmented-button>
+              <md-outlined-segmented-button label="Нет" no-checkmark data-anim="none"></md-outlined-segmented-button>
+            </md-outlined-segmented-button-set>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h2 class="settings-title" data-i18n="settings-about">О приложении</h2>
+        <div class="settings-card">
+          <div class="settings-row">
+            <div class="settings-label">
+              <div class="settings-label-title" data-i18n="settings-repo">Репозиторий GitHub</div>
+              <div class="settings-label-desc">github.com/Molly1337q/FMacro</div>
+            </div>
+            <a class="settings-link-btn" href="https://github.com/Molly1337q/FMacro" target="_blank" rel="noopener noreferrer">
+              <md-outlined-button type="button">
+                <span data-i18n="settings-open">Открыть</span>
+              </md-outlined-button>
+            </a>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-label">
+              <div class="settings-label-title" data-i18n="settings-bug">Сообщить об ошибке / предложить идею</div>
+              <div class="settings-label-desc" data-i18n="settings-bug-desc">Открыть страницу Issues на GitHub</div>
+            </div>
+            <a class="settings-link-btn" href="https://github.com/Molly1337q/FMacro/issues" target="_blank" rel="noopener noreferrer">
+              <md-outlined-button type="button">
+                <span data-i18n="settings-open">Открыть</span>
+              </md-outlined-button>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div id="macro-toast" class="macro-toast" aria-live="polite">
+      <span class="status-dot"></span>
+      <span id="macro-toast-text">Макросы включены</span>
+    </div>
+
+    <script type="module" src="/src/ui.js"></script>
+  </body>
+</html>
