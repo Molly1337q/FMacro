@@ -49,6 +49,12 @@ body {
   background-color: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface);
   user-select: none;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+body.app-ready {
+  opacity: 1;
 }
 
 .titlebar {
@@ -1545,6 +1551,144 @@ body {
 
 .custom-macro-card md-switch {
   transition: opacity 0.2s ease, filter 0.2s ease;
+}
+
+.add-game-exe-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.add-game-exe-row .paste-code-input {
+  margin-top: 0;
+  flex: 1;
+}
+
+.add-game-browse {
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.curve-editor-popover {
+  width: 240px;
+  gap: 10px;
+}
+
+.curve-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+}
+
+.curve-canvas-wrap {
+  border-radius: 12px;
+  background-color: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  padding: 4px;
+}
+
+.curve-svg {
+  width: 100%;
+  height: 130px;
+  display: block;
+  overflow: visible;
+}
+
+.curve-pt {
+  cursor: grab;
+}
+
+.curve-pt:active {
+  cursor: grabbing;
+}
+
+.curve-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.curve-preset-btn {
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background-color: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.curve-preset-btn:hover {
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.curve-dur-label {
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.curve-dur-box {
+  margin-left: auto;
+}
+
+.game-app-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.game-app-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-app-del {
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.game-app-del:hover {
+  opacity: 1;
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.cal-dialog {
+  width: 440px;
+}
+
+.cal-rows {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--md-sys-color-on-surface);
 }
 
 body:has(#macro-status-pill:not(.is-active)) .custom-macro-card md-switch,

@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "FMacro",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "com.fmacro.app",
   "build": {
     "frontendDist": "../dist",
@@ -16,8 +16,10 @@
         "width": 960,
         "height": 680,
         "resizable": false,
+        "maximizable": false,
         "fullscreen": false,
-        "decorations": false
+        "decorations": false,
+        "visible": false
       }
     ],
     "security": {

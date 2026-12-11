@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FMacro</title>
+    <style>body { opacity: 0; background: #141218; }</style>
   </head>
   <body>
     <header class="titlebar" data-tauri-drag-region>
@@ -295,6 +296,31 @@
               <md-outlined-segmented-button label="Масштаб" no-checkmark data-anim="pop"></md-outlined-segmented-button>
               <md-outlined-segmented-button label="Нет" no-checkmark data-anim="none"></md-outlined-segmented-button>
             </md-outlined-segmented-button-set>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-label">
+              <div class="settings-label-title" data-i18n="settings-game-filter">Только в игре</div>
+              <div class="settings-label-desc" data-i18n="settings-game-filter-desc">Автоотключение макросов вне выбранного приложения</div>
+            </div>
+            <md-switch id="game-filter-switch" aria-label="Только в игре"></md-switch>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-row">
+            <div class="settings-label">
+              <div class="settings-label-title" data-i18n="settings-game-app">Приложение</div>
+              <div class="settings-label-desc" data-i18n="settings-game-app-desc">Игры, в которых активны макросы</div>
+            </div>
+            <div class="custom-mode-dropdown" id="game-filter-dropdown">
+              <md-outlined-button id="game-filter-btn" class="custom-mode-btn" type="button">
+                <span id="game-filter-btn-label">Fortnite</span>
+              </md-outlined-button>
+              <div id="game-filter-menu" class="custom-mode-menu" hidden></div>
+            </div>
           </div>
         </div>
       </div>

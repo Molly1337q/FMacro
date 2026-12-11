@@ -7,8 +7,11 @@ use tauri::{AppHandle, Emitter};
 
 use crate::native_overlay;
 
-use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
+use windows::Win32::Foundation::{CloseHandle, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::System::Threading::{
+  OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_FORMAT, PROCESS_QUERY_LIMITED_INFORMATION,
+};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
   MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT,
   KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MAPVK_VK_TO_VSC, MOUSEINPUT, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
@@ -16,10 +19,10 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
   MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_WHEEL, MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, VIRTUAL_KEY,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-  CallNextHookEx, GetMessageW, SetWindowsHookExW, KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT,
-  WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP,
-  WM_MBUTTONDOWN, WM_MBUTTONUP, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
-  WM_XBUTTONDOWN, WM_XBUTTONUP,
+  CallNextHookEx, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId, SetWindowsHookExW,
+  KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP,
+  WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_RBUTTONDOWN, WM_RBUTTONUP,
+  WM_SYSKEYDOWN, WM_SYSKEYUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
 };
 
 const MACRO_EXTRA_INFO: usize = 0x4C4D_4143;
@@ -38,6 +41,7 @@ pub(crate) enum InputCode {
 struct HotConfig {
   master_enabled: bool,
   enabled: bool,
+  game_filter_enabled: bool,
   select_code: Option<InputCode>,
   edit_code: Option<InputCode>,
   toggle_code: Option<InputCode>,
@@ -49,6 +53,7 @@ impl Default for HotConfig {
     Self {
       master_enabled: true,
       enabled: false,
+      game_filter_enabled: false,
       select_code: Some(InputCode::MouseLeft),
       edit_code: Some(InputCode::Key(0x47)), // 'G'
       toggle_code: Some(InputCode::Key(0x77)), // 'F8'
@@ -58,6 +63,67 @@ impl Default for HotConfig {
 }
 
 static HOT_CONFIG: OnceLock<Mutex<HotConfig>> = OnceLock::new();
+static ALLOWED_PROCESSES: OnceLock<Mutex<Vec<String>>> = OnceLock::new();
+
+fn allowed_processes_lock() -> &'static Mutex<Vec<String>> {
+  ALLOWED_PROCESSES.get_or_init(|| Mutex::new(vec!["fortniteclient-win64-shipping.exe".to_string()]))
+}
+
+fn is_allowed_foreground_process() -> bool {
+  let hwnd = unsafe { GetForegroundWindow() };
+  if hwnd.0.is_null() {
+    return false;
+  }
+  let mut pid: u32 = 0;
+  unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+  if pid == 0 {
+    return false;
+  }
+  let Ok(handle) = (unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }) else {
+    return false;
+  };
+  let mut buf = [0u16; 260];
+  let mut len = buf.len() as u32;
+  let ok = unsafe {
+    QueryFullProcessImageNameW(
+      handle,
+      PROCESS_NAME_FORMAT(0),
+      windows::core::PWSTR(buf.as_mut_ptr()),
+      &mut len,
+    )
+    .is_ok()
+  };
+  unsafe {
+    let _ = CloseHandle(handle);
+  }
+  if !ok || len == 0 {
+    return false;
+  }
+  let full_path = String::from_utf16_lossy(&buf[..len as usize]);
+  let exe_name = full_path
+    .rsplit(['\\', '/'])
+    .next()
+    .unwrap_or("")
+    .to_ascii_lowercase();
+  if let Ok(guard) = allowed_processes_lock().lock() {
+    guard.iter().any(|p| p == &exe_name)
+  } else {
+    false
+  }
+}
+
+pub fn update_game_filter(enabled: bool, processes: Vec<String>) {
+  if let Ok(mut guard) = hot_config_lock().lock() {
+    guard.game_filter_enabled = enabled;
+  }
+  if let Ok(mut guard) = allowed_processes_lock().lock() {
+    *guard = processes
+      .into_iter()
+      .map(|p| p.trim().to_ascii_lowercase())
+      .filter(|p| !p.is_empty())
+      .collect();
+  }
+}
 
 fn hot_config_lock() -> &'static Mutex<HotConfig> {
   HOT_CONFIG.get_or_init(|| Mutex::new(HotConfig::default()))
@@ -359,6 +425,10 @@ fn handle_trigger_event(code: InputCode, is_down: bool) -> bool {
   }
 
   if !cfg.master_enabled {
+    return false;
+  }
+
+  if cfg.game_filter_enabled && !is_allowed_foreground_process() {
     return false;
   }
 

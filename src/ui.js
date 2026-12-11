@@ -20,7 +20,7 @@ const appWindow = getCurrentWindow();
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 const INTERACTIVE_SELECTOR =
-  'button, a, input, select, textarea, md-filled-button, md-outlined-button, md-icon-button, md-outlined-segmented-button, md-outlined-segmented-button-set, md-switch, md-slider, .preset-card, .custom-macro-card, #macros-list, #macro-status-pill, .color-picker-popover, [data-no-drag]';
+  'button, a, input, select, textarea, md-filled-button, md-outlined-button, md-icon-button, md-outlined-segmented-button, md-outlined-segmented-button-set, md-switch, md-slider, .preset-card, .custom-macro-card, #macros-list, #macro-status-pill, .color-picker-popover, .custom-mode-menu, .custom-mode-option, [data-no-drag]';
 
 document.addEventListener('mousedown', (e) => {
   if (e.button !== 0) return;
@@ -562,7 +562,8 @@ function showMacroToast(active) {
 let masterEnabled = localStorage.getItem('lmacro-master-enabled') !== '0';
 
 const langSwitch = document.getElementById('lang-switch');
-let currentLang = localStorage.getItem('lmacro-lang') || 'ru';
+const sysLang = (navigator.language || 'en').toLowerCase().startsWith('ru') ? 'ru' : 'en';
+let currentLang = localStorage.getItem('lmacro-lang') || sysLang;
 
 const I18N = {
   ru: {
@@ -604,6 +605,13 @@ const I18N = {
     'settings-bug-desc': 'Открыть страницу Issues на GitHub',
     'settings-bug-btn': 'Багрепорт',
     'settings-devtools-desc': 'Открыть консоль разработчика',
+    'settings-game-filter': 'Только в игре',
+    'settings-game-filter-desc': 'Автоотключение макросов вне выбранного приложения',
+    'settings-game-app': 'Приложение',
+    'settings-game-app-desc': 'Игры, в которых активны макросы',
+    'settings-cal-step': 'Калибровка мыши',
+    'settings-cal-step-desc': 'Настроить чувствительность под сетку редакта',
+    'settings-cal-btn': 'Настроить',
     'edit-select-title': 'Выделение',
     'edit-select-desc': 'Кнопка выделения постройки',
     'edit-key-title': 'Редактирование',
@@ -636,6 +644,13 @@ const I18N = {
     'settings-bug-desc': 'Open GitHub Issues page',
     'settings-bug-btn': 'Bug report',
     'settings-devtools-desc': 'Open developer console',
+    'settings-game-filter': 'Only in game',
+    'settings-game-filter-desc': 'Auto-disable macros outside selected apps',
+    'settings-game-app': 'Application',
+    'settings-game-app-desc': 'Games where macros stay active',
+    'settings-cal-step': 'Mouse calibration',
+    'settings-cal-step-desc': 'Adjust sensitivity for edit grid',
+    'settings-cal-btn': 'Calibrate',
     soon: 'Soon',
     'soon-desc': 'In development',
     'preset-2-title': 'Preset 2',
@@ -686,6 +701,11 @@ function applyLanguage(lang) {
   if (typeof renderCustomMacros === 'function') {
     try {
       renderCustomMacros();
+    } catch {}
+  }
+  if (typeof renderGameFilterMenu === 'function') {
+    try {
+      renderGameFilterMenu();
     } catch {}
   }
   const themeBtns = themeSwitch?.querySelectorAll('md-outlined-segmented-button');
@@ -1203,8 +1223,14 @@ function showPasteMacroDialog() {
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) close(null);
     });
-    overlay.querySelector('.confirm-btn-cancel')?.addEventListener('click', () => close(null));
-    overlay.querySelector('.confirm-btn-primary')?.addEventListener('click', submit);
+    overlay.querySelector('.add-game-browse')?.addEventListener('click', async () => {
+      const picked = await invoke('pick_exe_file').catch(() => null);
+      if (!picked) return;
+      if (exeIn) exeIn.value = picked;
+      if (nameIn && !nameIn.value.trim()) nameIn.value = picked.replace(/\.exe$/i, '');
+    });
+    overlay.querySelector('.confirm-btn-cancel:not(.add-game-browse)')?.addEventListener('click', () => close(null));
+    overlay.querySelector('.add-game-submit')?.addEventListener('click', submit);
 
     document.body.appendChild(overlay);
     requestAnimationFrame(() => {
@@ -1513,7 +1539,8 @@ function renderCustomMacros() {
                 <input class="delay-input custom-action-steps" type="number" min="1" max="99" value="${act.steps ?? 1}" />
               </label>`
             : act.type === 'move_mouse'
-            ? `<label class="delay-input-box">
+            ? `<md-outlined-button class="bind-btn custom-curve-btn" type="button">${isEn ? 'Settings' : 'Настройки'}</md-outlined-button>
+              <label class="delay-input-box">
                 <span>X</span>
                 <input class="delay-input custom-action-dx" type="number" min="-5000" max="5000" value="${act.dx ?? 0}" />
               </label>
@@ -1629,13 +1656,20 @@ function renderCustomMacros() {
             syncCustomMacrosToBackend();
           });
         } else if (act.type === 'move_mouse') {
+          const curveBtn = row.querySelector('.custom-curve-btn');
+          curveBtn?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openCurveEditor(curveBtn, act);
+          });
           const dxInput = row.querySelector('.custom-action-dx');
           const dyInput = row.querySelector('.custom-action-dy');
           dxInput?.addEventListener('input', () => {
+            if (dxInput.value === '' || dxInput.value === '-') return;
             act.dx = Math.max(-5000, Math.min(5000, Math.round(Number(dxInput.value) || 0)));
             syncCustomMacrosToBackend();
           });
           dyInput?.addEventListener('input', () => {
+            if (dyInput.value === '' || dyInput.value === '-') return;
             act.dy = Math.max(-5000, Math.min(5000, Math.round(Number(dyInput.value) || 0)));
             syncCustomMacrosToBackend();
           });
@@ -1780,39 +1814,6 @@ function renderCustomMacros() {
   macrosList.appendChild(addCard);
 }
 
-btnAddMacro?.addEventListener('click', () => {
-  const num = customMacros.length + 1;
-  customMacros.push({
-    name: currentLang === 'en' ? `Macro ${num}` : `Макрос ${num}`,
-    enabled: false,
-  });
-  syncCustomMacrosToBackend();
-  renderCustomMacros();
-syncCustomMacrosToBackend();
-
-load('fmacro-store.json', { autoSave: true })
-  .then(async (store) => {
-    appStore = store;
-    const saved = await store.get('customMacros');
-    if (Array.isArray(saved) && saved.length > 0) {
-      customMacros = saved;
-      renderCustomMacros();
-      syncCustomMacrosToBackend();
-    } else if (customMacros.length > 0) {
-      await store.set('customMacros', customMacros);
-    }
-  })
-  .catch(() => {});
-
-document.querySelectorAll('.settings-link-btn').forEach((link) => {
-  link.addEventListener('click', (e) => {
-    e.preventDefault();
-    const url = link.getAttribute('href');
-    if (url) invoke('open_external_url', { url }).catch((err) => console.error('open_external_url:', err));
-  });
-});
-});
-
 renderCustomMacros();
 syncCustomMacrosToBackend();
 
@@ -1838,44 +1839,296 @@ document.querySelectorAll('.settings-link-btn').forEach((link) => {
   });
 });
 
-let isDraggingScroll = false;
-let dragStartY = 0;
-let dragStartScrollTop = 0;
-let didDragScroll = false;
+const gameFilterSwitch = document.getElementById('game-filter-switch');
+const gameFilterDropdown = document.getElementById('game-filter-dropdown');
+const gameFilterBtn = document.getElementById('game-filter-btn');
+const gameFilterBtnLabel = document.getElementById('game-filter-btn-label');
+const gameFilterMenu = document.getElementById('game-filter-menu');
 
-macrosList?.addEventListener('mousedown', (e) => {
-  if (e.button !== 0 || expandedCard) return;
-  if (e.target instanceof Element && e.target.closest('button, input, md-switch, md-icon-button')) {
+let gameFilterEnabled = localStorage.getItem('lmacro-game-filter') === '1';
+let gameApps = JSON.parse(localStorage.getItem('lmacro-game-apps') || 'null') || [
+  { name: 'Fortnite', exe: 'FortniteClient-Win64-Shipping.exe', selected: true, builtIn: true },
+];
+
+function syncGameFilterToBackend() {
+  localStorage.setItem('lmacro-game-filter', gameFilterEnabled ? '1' : '0');
+  localStorage.setItem('lmacro-game-apps', JSON.stringify(gameApps));
+  const activeProcesses = gameApps.filter((g) => g.selected).map((g) => g.exe);
+  invoke('update_game_filter', { enabled: gameFilterEnabled, processes: activeProcesses }).catch(() => {});
+}
+
+function showAddGameDialog() {
+  return new Promise((resolve) => {
+    const isEn = currentLang === 'en';
+    const overlay = document.createElement('div');
+    overlay.className = 'confirm-overlay';
+    overlay.innerHTML = `
+      <div class="confirm-dialog" role="dialog" aria-modal="true">
+        <div class="confirm-title">${isEn ? 'Add application' : 'Добавить приложение'}</div>
+        <div class="confirm-desc">${isEn ? 'Enter game name and .exe process' : 'Введите название и имя процесса (.exe)'}</div>
+        <input type="text" class="paste-code-input add-game-name" placeholder="${isEn ? 'Name (e.g. CS2)' : 'Название (напр. CS2)'}" />
+        <div class="add-game-exe-row">
+          <input type="text" class="paste-code-input add-game-exe" placeholder="cs2.exe" />
+          <button type="button" class="confirm-btn confirm-btn-primary add-game-browse">${isEn ? 'Browse' : 'Выбрать'}</button>
+        </div>
+        <div class="confirm-actions">
+          <button type="button" class="confirm-btn confirm-btn-cancel">${isEn ? 'Cancel' : 'Отмена'}</button>
+          <button type="button" class="confirm-btn confirm-btn-primary add-game-submit">${isEn ? 'Add' : 'Добавить'}</button>
+        </div>
+      </div>
+    `;
+    const nameIn = overlay.querySelector('.add-game-name');
+    const exeIn = overlay.querySelector('.add-game-exe');
+    const close = (res) => {
+      overlay.classList.remove('is-open');
+      setTimeout(() => overlay.remove(), 160);
+      document.removeEventListener('keydown', onKey);
+      resolve(res);
+    };
+    const submit = () => {
+      const exe = (exeIn?.value || '').trim();
+      if (!exe) return;
+      const name = (nameIn?.value || '').trim() || exe.replace(/\.exe$/i, '');
+      close({ name, exe: exe.toLowerCase().endsWith('.exe') ? exe : `${exe}.exe`, selected: true });
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') close(null);
+      if (e.key === 'Enter') submit();
+    };
+    document.addEventListener('keydown', onKey);
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) close(null);
+    });
+    overlay.querySelector('.add-game-browse')?.addEventListener('click', async () => {
+      const picked = await invoke('pick_exe_file').catch(() => null);
+      if (!picked) return;
+      if (exeIn) exeIn.value = picked;
+      if (nameIn && !nameIn.value.trim()) nameIn.value = picked.replace(/\.exe$/i, '');
+    });
+    overlay.querySelector('.confirm-btn-cancel:not(.add-game-browse)')?.addEventListener('click', () => close(null));
+    overlay.querySelector('.add-game-submit')?.addEventListener('click', submit);
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => {
+      overlay.classList.add('is-open');
+      nameIn?.focus();
+    });
+  });
+}
+
+function renderGameFilterMenu() {
+  if (!gameFilterMenu || !gameFilterBtnLabel) return;
+  const isEn = currentLang === 'en';
+  const selectedList = gameApps.filter((g) => g.selected);
+  if (selectedList.length === 0) {
+    gameFilterBtnLabel.textContent = isEn ? 'None' : 'Не выбрано';
+  } else if (selectedList.length === 1) {
+    gameFilterBtnLabel.textContent = selectedList[0].name;
+  } else {
+    gameFilterBtnLabel.textContent = `${selectedList[0].name} +${selectedList.length - 1}`;
+  }
+
+  gameFilterMenu.innerHTML = '';
+  gameApps.forEach((appItem, idx) => {
+    const opt = document.createElement('div');
+    opt.className = `custom-mode-option game-app-option ${appItem.selected ? 'active' : ''}`;
+    opt.innerHTML = `<span class="game-app-name">${appItem.name}</span>${
+      appItem.builtIn ? '' : '<button type="button" class="game-app-del" aria-label="Delete">×</button>'
+    }`;
+    opt.addEventListener('click', (e) => {
+      e.stopPropagation();
+      gameApps.forEach((g, i) => {
+        g.selected = i === idx;
+      });
+      gameFilterMenu.hidden = true;
+      syncGameFilterToBackend();
+      renderGameFilterMenu();
+    });
+    opt.querySelector('.game-app-del')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const wasSelected = gameApps[idx].selected;
+      gameApps.splice(idx, 1);
+      if (wasSelected && gameApps.length > 0) gameApps[0].selected = true;
+      syncGameFilterToBackend();
+      renderGameFilterMenu();
+    });
+    gameFilterMenu.appendChild(opt);
+  });
+
+  const addBtn = document.createElement('button');
+  addBtn.type = 'button';
+  addBtn.className = 'custom-mode-option';
+  addBtn.textContent = isEn ? '+ Add' : '+ Добавить';
+  addBtn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    gameFilterMenu.hidden = true;
+    const added = await showAddGameDialog();
+    if (!added) return;
+    gameApps.forEach((g) => {
+      g.selected = false;
+    });
+    gameApps.push(added);
+    syncGameFilterToBackend();
+    renderGameFilterMenu();
+  });
+  gameFilterMenu.appendChild(addBtn);
+}
+
+if (gameFilterSwitch) {
+  gameFilterSwitch.selected = gameFilterEnabled;
+  gameFilterSwitch.addEventListener('change', () => {
+    gameFilterEnabled = gameFilterSwitch.selected;
+    syncGameFilterToBackend();
+  });
+}
+
+gameFilterBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const willOpen = gameFilterMenu?.hidden;
+  document.querySelectorAll('.custom-mode-menu').forEach((m) => {
+    m.hidden = true;
+  });
+  if (gameFilterMenu) gameFilterMenu.hidden = !willOpen;
+});
+
+document.addEventListener('mousedown', (e) => {
+  if (gameFilterMenu && !gameFilterMenu.hidden && gameFilterDropdown && !gameFilterDropdown.contains(e.target)) {
+    gameFilterMenu.hidden = true;
+  }
+});
+
+renderGameFilterMenu();
+syncGameFilterToBackend();
+
+let activeCurveEditor = null;
+
+function openCurveEditor(anchor, act) {
+  if (activeCurveEditor) {
+    activeCurveEditor.remove();
+    activeCurveEditor = null;
     return;
   }
-  isDraggingScroll = true;
-  didDragScroll = false;
-  dragStartY = e.clientY;
-  dragStartScrollTop = macrosList.scrollTop;
-});
+  const isEn = currentLang === 'en';
+  if (!Array.isArray(act.curve) || act.curve.length !== 4) {
+    act.curve = [0.2, 0.0, 0.0, 1.0];
+  }
+  if (typeof act.durationMs !== 'number') act.durationMs = 120;
 
-window.addEventListener('mousemove', (e) => {
-  if (!isDraggingScroll || !macrosList) return;
-  const dy = e.clientY - dragStartY;
-  if (Math.abs(dy) > 4) didDragScroll = true;
-  macrosList.scrollTop = dragStartScrollTop - dy;
-});
+  const pop = document.createElement('div');
+  pop.className = 'color-picker-popover curve-editor-popover';
+  pop.innerHTML = `
+    <div class="curve-title">${isEn ? 'Mouse curve' : 'Кривая сдвига'}</div>
+    <div class="curve-canvas-wrap">
+      <svg class="curve-svg" viewBox="0 0 180 140">
+        <line x1="15" y1="125" x2="165" y2="15" stroke="currentColor" stroke-opacity="0.15" stroke-dasharray="4 4" />
+        <line class="curve-handle-line-1" x1="15" y1="125" x2="45" y2="125" stroke="currentColor" stroke-opacity="0.4" />
+        <line class="curve-handle-line-2" x1="165" y1="15" x2="135" y2="15" stroke="currentColor" stroke-opacity="0.4" />
+        <path class="curve-path" d="" fill="none" stroke="var(--md-sys-color-primary)" stroke-width="3" stroke-linecap="round" />
+        <circle class="curve-pt curve-pt-1" r="7" fill="var(--md-sys-color-primary)" stroke="#fff" stroke-width="2" />
+        <circle class="curve-pt curve-pt-2" r="7" fill="var(--md-sys-color-primary)" stroke="#fff" stroke-width="2" />
+      </svg>
+    </div>
+    <div class="curve-presets">
+      <button type="button" class="curve-preset-btn" data-c="0,0,1,1">Linear</button>
+      <button type="button" class="curve-preset-btn" data-c="0.2,0,0,1">Ease</button>
+      <button type="button" class="curve-preset-btn" data-c="0.42,0,1,1">In</button>
+      <button type="button" class="curve-preset-btn" data-c="0,0,0.58,1">Out</button>
+    </div>
+    <div class="cp-footer">
+      <span class="curve-dur-label">${isEn ? 'Time' : 'Время'}</span>
+      <label class="delay-input-box curve-dur-box">
+        <input class="delay-input curve-dur-input" type="number" min="0" max="5000" value="${act.durationMs}" />
+        <span>${isEn ? 'ms' : 'мс'}</span>
+      </label>
+    </div>
+  `;
 
-window.addEventListener('mouseup', () => {
-  isDraggingScroll = false;
-});
+  const rect = anchor.getBoundingClientRect();
+  pop.style.top = `${Math.max(12, Math.min(window.innerHeight - 290, rect.bottom + 8))}px`;
+  pop.style.left = `${Math.max(12, Math.min(window.innerWidth - 260, rect.left - 80))}px`;
 
-macrosList?.addEventListener(
-  'click',
-  (e) => {
-    if (didDragScroll) {
+  const svg = pop.querySelector('.curve-svg');
+  const pathEl = pop.querySelector('.curve-path');
+  const l1 = pop.querySelector('.curve-handle-line-1');
+  const l2 = pop.querySelector('.curve-handle-line-2');
+  const pt1 = pop.querySelector('.curve-pt-1');
+  const pt2 = pop.querySelector('.curve-pt-2');
+  const durIn = pop.querySelector('.curve-dur-input');
+
+  const toSvg = (nx, ny) => [15 + nx * 150, 125 - ny * 110];
+  const syncCurveUI = () => {
+    const [x1, y1, x2, y2] = act.curve;
+    const [sx1, sy1] = toSvg(x1, y1);
+    const [sx2, sy2] = toSvg(x2, y2);
+    pathEl.setAttribute('d', `M 15 125 C ${sx1} ${sy1}, ${sx2} ${sy2}, 165 15`);
+    l1.setAttribute('x2', sx1);
+    l1.setAttribute('y2', sy1);
+    l2.setAttribute('x2', sx2);
+    l2.setAttribute('y2', sy2);
+    pt1.setAttribute('cx', sx1);
+    pt1.setAttribute('cy', sy1);
+    pt2.setAttribute('cx', sx2);
+    pt2.setAttribute('cy', sy2);
+    syncCustomMacrosToBackend();
+  };
+
+  const bindPt = (el, isFirst) => {
+    el.addEventListener('mousedown', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      didDragScroll = false;
-    }
-  },
-  true,
-);
+      const move = (ev) => {
+        const r = svg.getBoundingClientRect();
+        const nx = Math.max(0, Math.min(1, ((ev.clientX - r.left) / r.width * 180 - 15) / 150));
+        const ny = Math.max(0, Math.min(1, (125 - (ev.clientY - r.top) / r.height * 140) / 110));
+        if (isFirst) {
+          act.curve[0] = Number(nx.toFixed(2));
+          act.curve[1] = Number(ny.toFixed(2));
+        } else {
+          act.curve[2] = Number(nx.toFixed(2));
+          act.curve[3] = Number(ny.toFixed(2));
+        }
+        syncCurveUI();
+      };
+      const up = () => {
+        document.removeEventListener('mousemove', move);
+        document.removeEventListener('mouseup', up);
+      };
+      document.addEventListener('mousemove', move);
+      document.addEventListener('mouseup', up);
+    });
+  };
 
-isInitialized = true;
-syncEditMacro();
+  bindPt(pt1, true);
+  bindPt(pt2, false);
+
+  pop.querySelectorAll('.curve-preset-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      act.curve = btn.dataset.c.split(',').map(Number);
+      syncCurveUI();
+    });
+  });
+
+  durIn?.addEventListener('input', () => {
+    act.durationMs = Math.max(0, Math.min(5000, Math.round(Number(durIn.value) || 0)));
+    syncCustomMacrosToBackend();
+  });
+
+  const onDocClick = (e) => {
+    if (!pop.contains(e.target) && !anchor.contains(e.target)) {
+      pop.remove();
+      activeCurveEditor = null;
+      document.removeEventListener('mousedown', onDocClick);
+    }
+  };
+  setTimeout(() => document.addEventListener('mousedown', onDocClick), 0);
+
+  document.body.appendChild(pop);
+  activeCurveEditor = pop;
+  syncCurveUI();
+}
+
+requestAnimationFrame(async () => {
+  await appWindow.unminimize().catch(() => {});
+  await appWindow.show().catch(() => {});
+  await appWindow.setFocus().catch(() => {});
+  document.body.classList.add('app-ready');
+});

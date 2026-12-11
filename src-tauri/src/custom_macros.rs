@@ -26,6 +26,9 @@ pub struct CustomActionDto {
   pub steps: Option<i32>,
   pub dir: Option<String>,
   pub text: Option<String>,
+  pub curve: Option<[f64; 4]>,
+  #[serde(rename = "durationMs")]
+  pub duration_ms: Option<u64>,
 }
 
 #[derive(Clone, Deserialize)]
@@ -56,7 +59,7 @@ enum CompiledAction {
   Wait { ms: u64 },
   RandomWait { min_ms: u64, max_ms: u64 },
   Scroll { steps: i32 },
-  MoveMouse { dx: i32, dy: i32 },
+  MoveMouse { dx: i32, dy: i32, curve: [f64; 4], duration_ms: u64 },
   TypeText { text: String },
 }
 
@@ -130,6 +133,8 @@ pub fn update_macros(dtos: Vec<CustomMacroDto>) {
           actions.push(CompiledAction::MoveMouse {
             dx: a.dx.unwrap_or(0),
             dy: a.dy.unwrap_or(0),
+            curve: a.curve.unwrap_or([0.2, 0.0, 0.0, 1.0]),
+            duration_ms: a.duration_ms.unwrap_or(0),
           });
         }
         "type_text" => {
@@ -251,8 +256,35 @@ fn run_actions_once(
       CompiledAction::Scroll { steps } => {
         send_mouse_scroll(*steps);
       }
-      CompiledAction::MoveMouse { dx, dy } => {
-        send_mouse_move(*dx, *dy);
+      CompiledAction::MoveMouse {
+        dx,
+        dy,
+        curve,
+        duration_ms,
+      } => {
+        if *duration_ms == 0 {
+          send_mouse_move(*dx, *dy);
+        } else {
+          let steps = ((*duration_ms / 4).max(4)).min(120) as i32;
+          let step_sleep = (*duration_ms / steps as u64).max(1);
+          let [_, y1, _, y2] = *curve;
+          let mut sent_x = 0;
+          let mut sent_y = 0;
+          for i in 1..=steps {
+            if !running.load(Ordering::SeqCst) {
+              return false;
+            }
+            let t = i as f64 / steps as f64;
+            let inv = 1.0 - t;
+            let ease = 3.0 * inv * inv * t * y1 + 3.0 * inv * t * t * y2 + t * t * t;
+            let target_x = ((*dx as f64) * ease).round() as i32;
+            let target_y = ((*dy as f64) * ease).round() as i32;
+            send_mouse_move(target_x - sent_x, target_y - sent_y);
+            sent_x = target_x;
+            sent_y = target_y;
+            thread::sleep(Duration::from_millis(step_sleep));
+          }
+        }
       }
       CompiledAction::TypeText { text } => {
         send_unicode_text(text);
